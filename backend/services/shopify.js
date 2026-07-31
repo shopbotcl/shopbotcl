@@ -1,3 +1,8 @@
+import OpenAI from 'openai';
+import fetch from 'node-fetch'; // if needed, but fetch is global in Node 18+
+
+const openai = new OpenAI();
+
 // ─── In-memory product cache ─────────────────────────────────────────────────
 let productCache = [];
 let lastFetch = null;
@@ -26,9 +31,36 @@ async function fetchAllProducts() {
 // ─── Initialize / refresh cache ─────────────────────────────────────────────
 export async function initShopifyCache() {
   console.log('🔄 Loading Shopify product catalog...');
-  productCache = await fetchAllProducts();
-  lastFetch = Date.now();
-  console.log(`✅ Loaded ${productCache.length} products from Shopify (${SHOPIFY_DOMAIN})`);
+  try {
+    productCache = await fetchAllProducts();
+    
+    // Generar embeddings para búsqueda semántica
+    console.log('🧠 Generando Embeddings (Semantic Search)...');
+    if (productCache.length > 0) {
+      const inputs = productCache.map(p => {
+        const desc = (p.body_html || '').replace(/<[^>]+>/g, ' ').slice(0, 500);
+        return `${p.title}. Categoria: ${p.product_type}. Tags: ${p.tags}. Descripcion: ${desc}`.trim();
+      });
+      
+      // text-embedding-3-small soporta múltiples inputs (hasta 2048)
+      const maxBatch = 2000;
+      for (let i = 0; i < inputs.length; i += maxBatch) {
+        const batch = inputs.slice(i, i + maxBatch);
+        const embRes = await openai.embeddings.create({
+          model: 'text-embedding-3-small',
+          input: batch,
+        });
+        embRes.data.forEach((d, idx) => {
+          productCache[i + idx].embedding = d.embedding;
+        });
+      }
+    }
+    
+    lastFetch = Date.now();
+    console.log(`✅ Loaded ${productCache.length} products with Embeddings from Shopify (${SHOPIFY_DOMAIN})`);
+  } catch (error) {
+    console.error('❌ Error caching Shopify products:', error.message);
+  }
 }
 
 async function ensureFresh() {
@@ -57,27 +89,51 @@ function normalize(str) {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
+function cosineSimilarity(vecA, vecB) {
+  let dotProduct = 0;
+  let normA = 0;
+  let normB = 0;
+  for (let i = 0; i < vecA.length; i++) {
+    dotProduct += vecA[i] * vecB[i];
+    normA += vecA[i] * vecA[i];
+    normB += vecB[i] * vecB[i];
+  }
+  if (normA === 0 || normB === 0) return 0;
+  return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+}
+
 export async function searchProducts(query, maxResults = 5) {
   await ensureFresh();
-  if (!query) return productCache.slice(0, maxResults);
+  if (!query || productCache.length === 0) return productCache.slice(0, maxResults);
 
-  const words = normalize(query).split(/\s+/).filter(Boolean);
+  try {
+    // Generar vector para la pregunta del usuario
+    const res = await openai.embeddings.create({
+      model: 'text-embedding-3-small',
+      input: query,
+    });
+    const queryVec = res.data[0].embedding;
 
-  const scored = productCache.map((p) => {
-    const raw  = `${p.title} ${p.body_html || ''} ${(p.tags || '')} ${p.product_type || ''}`;
-    const text = normalize(raw);
-    const score = words.reduce((acc, w) => {
-      const occurrences = (text.match(new RegExp(w, 'g')) || []).length;
-      return acc + occurrences;
-    }, 0);
-    return { product: p, score };
-  });
+    // Calcular similitud de coseno
+    const scored = productCache.map(p => {
+      let score = 0;
+      if (p.embedding) {
+        score = cosineSimilarity(queryVec, p.embedding);
+      }
+      return { product: p, score };
+    });
 
-  return scored
-    .filter((s) => s.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, maxResults)
-    .map((s) => s.product);
+    // Umbral mínimo de similitud para considerarlo relevante (~0.25 para embeddings 3 small)
+    return scored
+      .filter(s => s.score > 0.25)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, maxResults)
+      .map(s => s.product);
+
+  } catch (error) {
+    console.error("Embedding search error:", error);
+    return productCache.slice(0, maxResults); // Fallback
+  }
 }
 
 /** Get a single product by ID */
@@ -154,5 +210,69 @@ export async function findAbandonedCart(email) {
   } catch (error) {
     console.error("Error in findAbandonedCart:", error);
     return "Ocurrió un error al intentar recuperar el carrito.";
+  }
+}
+
+/**
+ * Track a Shopify Order
+ * @param {string} orderNumber
+ * @param {string} email
+ */
+export async function trackOrder(orderNumber, email) {
+  if (!SHOPIFY_DOMAIN || !SHOPIFY_TOKEN) throw new Error('Missing Shopify credentials');
+  if (!orderNumber) return "No se proporcionó un número de orden válido.";
+
+  try {
+    const query = orderNumber.replace('#', '').trim();
+    const res = await fetch(`${BASE_URL}/orders.json?name=${query}&status=any`, {
+      headers: {
+        'X-Shopify-Access-Token': SHOPIFY_TOKEN,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!res.ok) {
+      console.error(`Shopify API error tracking order: ${await res.text()}`);
+      return "Hubo un error al conectar con la tienda para buscar la orden.";
+    }
+
+    const { orders } = await res.json();
+    
+    // Find matching order and validate email if provided
+    const order = orders.find(o => {
+      const nameMatch = o.name.includes(query) || String(o.order_number) === query;
+      const emailMatch = !email || (o.email && o.email.toLowerCase() === email.toLowerCase());
+      return nameMatch && emailMatch;
+    });
+
+    if (!order) {
+      return `No se encontró la orden ${orderNumber}${email ? ` asociada al correo ${email}` : ''}.`;
+    }
+
+    let items = order.line_items.map(i => `${i.quantity}x ${i.title}`).join(', ');
+    if (items.length > 200) items = items.slice(0, 197) + '...';
+
+    const trackingUrl = order.fulfillments?.[0]?.tracking_url || null;
+    const trackingCompany = order.fulfillments?.[0]?.tracking_company || null;
+    let statusTranslate = order.fulfillment_status === 'fulfilled' ? 'Enviado/Completado' : 'Procesándose (No enviado aún)';
+    
+    // If order was cancelled
+    if (order.cancelled_at) {
+      statusTranslate = 'Cancelado';
+    }
+
+    return JSON.stringify({
+      found: true,
+      order_number: order.name,
+      financial_status: order.financial_status, // paid, pending, refunded
+      fulfillment_status: statusTranslate,
+      tracking_url: trackingUrl,
+      tracking_company: trackingCompany,
+      items: items
+    });
+
+  } catch (error) {
+    console.error("Error in trackOrder:", error);
+    return "Ocurrió un error al intentar rastrear la orden.";
   }
 }

@@ -2,7 +2,7 @@ import { buildContext } from './context-builder.js';
 import { classifyIntent } from './intent-classifier.js';
 import { streamGPT4o } from './model-one.js';
 import { streamGroqLlama } from './model-two.js';
-import { findAbandonedCart } from './shopify.js';
+import { findAbandonedCart, trackOrder } from './shopify.js';
 
 /**
  * Main AI orchestrator for streaming.
@@ -60,6 +60,27 @@ export async function routeToModelStream(userMessage, history = [], userName, re
             required: ['email']
           }
         }
+      },
+      {
+        type: 'function',
+        function: {
+          name: 'trackOrder',
+          description: 'Busca el estado de un pedido/orden de compra usando el número de orden y opcionalmente el correo. Úsalo cuando el usuario pregunte por el estado de su envío o pedido.',
+          parameters: {
+            type: 'object',
+            properties: {
+              orderNumber: {
+                type: 'string',
+                description: 'El número de orden (ej: 1234, #1234)'
+              },
+              email: {
+                type: 'string',
+                description: 'El correo electrónico del usuario (opcional pero recomendado)'
+              }
+            },
+            required: ['orderNumber']
+          }
+        }
       }
     ];
 
@@ -67,12 +88,18 @@ export async function routeToModelStream(userMessage, history = [], userName, re
       if (name === 'findAbandonedCart') {
         return await findAbandonedCart(args.email);
       }
+      if (name === 'trackOrder') {
+        return await trackOrder(args.orderNumber, args.email);
+      }
       return "Función no encontrada.";
     };
 
-    // If message contains email or 'carrito', force GPT-4o for tool calling
-    const isCartQuery = userMessage.toLowerCase().includes('carrito') || userMessage.includes('@');
-    if (isCartQuery && intent === 'QUICK') {
+    // If message contains email, 'carrito', 'orden', 'pedido', force GPT-4o for tool calling
+    const isToolQuery = userMessage.toLowerCase().includes('carrito') || 
+                        userMessage.toLowerCase().includes('orden') || 
+                        userMessage.toLowerCase().includes('pedido') || 
+                        userMessage.includes('@');
+    if (isToolQuery && intent === 'QUICK') {
       intent = 'COMPLEX'; // Force GPT-4o
       modelName = 'openai/gpt-4o';
     }
