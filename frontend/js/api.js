@@ -1,5 +1,4 @@
-// ── API Client ──────────────────────────────────────────────────────
-const API_BASE = 'http://localhost:3001/api';
+const API_BASE = 'https://shopbotcl-production.up.railway.app/api';
 
 export async function sendChatMessage(message, sessionId) {
   const res = await fetch(`${API_BASE}/chat`, {
