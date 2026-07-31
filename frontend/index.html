@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopBot AI — Asistente Inteligente para Tiendas Shopify</title>
+  <meta name="description" content="Chatbot de IA para tiendas online. Conecta GPT-4o y Groq LLaMA para responder preguntas sobre productos Shopify en tiempo real." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+
+  <!-- ── BACKGROUND ──────────────────────────────────────────────── -->
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- ── HEADER ──────────────────────────────────────────────────── -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M8 12h8M12 8v8"/></svg>
+        </div>
+        <div class="logo-text">
+          <span class="logo-name">ShopBot <em>AI</em></span>
+          <span class="logo-sub">Asistente para Tiendas Shopify</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="model-badges">
+          <span class="badge badge-gpt" id="badge-gpt">GPT-4o</span>
+          <span class="badge badge-groq" id="badge-groq">Groq LLaMA</span>
+        </div>
+        <button class="btn-theme" id="btn-theme" aria-label="Cambiar tema">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── MAIN LAYOUT ─────────────────────────────────────────────── -->
+  <main class="app-main">
+
+    <!-- Sidebar info -->
+    <aside class="sidebar">
+      <div class="sidebar-card">
+        <h3>🛒 Tienda Conectada</h3>
+        <p id="store-name" class="store-name">Cargando...</p>
+        <div class="store-stats">
+          <div class="stat">
+            <span class="stat-num" id="stat-products">—</span>
+            <span class="stat-label">Productos</span>
+          </div>
+          <div class="stat">
+            <span class="stat-num" id="stat-status">🟢</span>
+            <span class="stat-label">En línea</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-card">
+        <h3>🤖 Modelos IA</h3>
+        <div class="model-info">
+          <div class="model-row">
+            <span class="model-dot dot-gpt"></span>
+            <div>
+              <strong>GPT-4o</strong>
+              <small>Preguntas complejas y recomendaciones</small>
+            </div>
+          </div>
+          <div class="model-row">
+            <span class="model-dot dot-groq"></span>
+            <div>
+              <strong>Groq LLaMA 3.3</strong>
+              <small>Preguntas rápidas, precio y stock</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-card suggestions-card">
+        <h3>💡 Prueba preguntar</h3>
+        <div class="suggestions" id="sidebar-suggestions">
+          <button class="suggestion-chip" data-msg="¿Qué productos tienen disponibles?">¿Qué productos tienen?</button>
+          <button class="suggestion-chip" data-msg="¿Cuál es el precio del producto?">¿Cuál es el precio?</button>
+          <button class="suggestion-chip" data-msg="¿Tienen stock disponible?">¿Tienen stock?</button>
+          <button class="suggestion-chip" data-msg="¿Cuáles son las características principales?">Características</button>
+          <button class="suggestion-chip" data-msg="¿Hacen envíos? ¿A qué zonas?">Info de envíos</button>
+        </div>
+      </div>
+
+      <div class="sidebar-card last-model-card">
+        <h3>⚡ Último modelo usado</h3>
+        <div id="last-model-info" class="last-model-display">
+          <span class="no-data">Sin conversación aún</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Chat window -->
+    <section class="chat-section">
+      <div class="chat-window" id="chat-window">
+
+        <!-- Welcome message -->
+        <div class="message message-bot welcome-msg" id="welcome-msg">
+          <div class="msg-avatar">🤖</div>
+          <div class="msg-body">
+            <div class="msg-bubble">
+              <p>¡Hola! 👋 Soy <strong>ShopBot AI</strong>, tu asistente inteligente.</p>
+              <p>Estoy conectado en tiempo real a tu tienda Shopify y puedo ayudarte con información de productos, precios, stock y mucho más.</p>
+              <p>¿En qué puedo ayudarte hoy? 🛍️</p>
+            </div>
+            <div class="msg-meta">
+              <span class="msg-time">ahora</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Typing indicator (hidden by default) -->
+      <div class="typing-indicator" id="typing-indicator" aria-hidden="true">
+        <div class="msg-avatar">🤖</div>
+        <div class="typing-dots">
+          <span></span><span></span><span></span>
+        </div>
+        <span class="typing-label" id="typing-label">Pensando...</span>
+      </div>
+
+      <!-- Input area -->
+      <div class="chat-input-area">
+        <div class="quick-chips" id="quick-chips">
+          <button class="chip" data-msg="¿Qué productos tienen?">🛒 Productos</button>
+          <button class="chip" data-msg="¿Cuál es el precio?">💰 Precio</button>
+          <button class="chip" data-msg="¿Hay stock disponible?">📦 Stock</button>
+          <button class="chip" data-msg="¿Hacen envíos?">🚚 Envíos</button>
+        </div>
+        <div class="input-row">
+          <textarea
+            id="chat-input"
+            class="chat-input"
+            placeholder="Escribe tu pregunta sobre los productos..."
+            rows="1"
+            aria-label="Mensaje al chatbot"
+          ></textarea>
+          <button id="send-btn" class="send-btn" aria-label="Enviar mensaje">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/>
+            </svg>
+          </button>
+        </div>
+        <p class="input-hint">
+          <kbd>Enter</kbd> para enviar · <kbd>Shift+Enter</kbd> para nueva línea
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── PRODUCT CARD TEMPLATE (hidden, cloned by JS) ────────────── -->
+  <template id="product-card-tpl">
+    <div class="product-card">
+      <img class="product-img" src="" alt="" loading="lazy" />
+      <div class="product-info">
+        <h4 class="product-title"></h4>
+        <div class="product-meta">
+          <span class="product-price"></span>
+          <span class="product-stock"></span>
+        </div>
+        <a class="product-link" href="#" target="_blank" rel="noopener">
+          Ver producto →
+        </a>
+      </div>
+    </div>
+  </template>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script type="module" src="js/api.js"></script>
+  <script type="module" src="js/ui.js"></script>
+  <script type="module" src="js/chat.js"></script>
+</body>
+</html>
