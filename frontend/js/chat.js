@@ -24,6 +24,10 @@ const sendBtn  = document.getElementById('send-btn');
 
 // ── Init ─────────────────────────────────────────────────────────
 async function init() {
+  if (window.location.search.includes('widget=true')) {
+    document.body.classList.add('is-widget');
+  }
+  
   initThemeToggle();
   restoreChatHistory();
   await loadStoreInfo();
@@ -148,6 +152,14 @@ async function handleSend() {
 function bindEvents() {
   // Send button
   sendBtn.addEventListener('click', handleSend);
+
+  // Widget close button
+  const closeBtn = document.getElementById('widget-close-btn');
+  if (closeBtn) {
+    closeBtn.addEventListener('click', () => {
+      window.parent.postMessage('shopbot-close', '*');
+    });
+  }
 
   // Enter to send, Shift+Enter for newline
   inputEl.addEventListener('keydown', (e) => {

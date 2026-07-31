@@ -1,0 +1,34 @@
+
+/* ── WIDGET MODE ─────────────────────────────────────────────────── */
+body.is-widget {
+  background: transparent !important;
+}
+body.is-widget .bg-orbs {
+  display: none !important;
+}
+body.is-widget .app-main {
+  padding: 0 !important;
+  max-width: 100% !important;
+}
+body.is-widget .sidebar {
+  display: none !important;
+}
+body.is-widget .mobile-menu-btn {
+  display: none !important;
+}
+body.is-widget #widget-close-btn {
+  display: flex !important;
+  align-items: center;
+}
+body.is-widget .chat-section {
+  border-radius: 0 !important;
+  border: none !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+}
+body.is-widget .app-header {
+  border-radius: 0 !important;
+  margin: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
