@@ -106,7 +106,7 @@
   const toggleBtn = document.createElement('button');
   toggleBtn.id = 'shopbot-toggle-btn';
   // Chat icon SVG
-  toggleBtn.innerHTML = \`<svg viewBox="0 0 24 24"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM17 11H7V9H17V11ZM14 14H7V12H14V14Z"/></svg>\`;
+  toggleBtn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM17 11H7V9H17V11ZM14 14H7V12H14V14Z"/></svg>`;
 
   // Append elements
   container.appendChild(iframeContainer);
@@ -121,11 +121,11 @@
     if (isOpen) {
       iframeContainer.classList.add('is-open');
       // Change icon to X
-      toggleBtn.innerHTML = \`<svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>\`;
+      toggleBtn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>`;
     } else {
       iframeContainer.classList.remove('is-open');
       // Change icon back to Chat
-      toggleBtn.innerHTML = \`<svg viewBox="0 0 24 24"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM17 11H7V9H17V11ZM14 14H7V12H14V14Z"/></svg>\`;
+      toggleBtn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM17 11H7V9H17V11ZM14 14H7V12H14V14Z"/></svg>`;
     }
   });
 
