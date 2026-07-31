@@ -7,6 +7,26 @@ const badgeGpt   = document.getElementById('badge-gpt');
 const badgeGroq  = document.getElementById('badge-groq');
 const lastModel  = document.getElementById('last-model-info');
 
+// ── Sounds ──────────────────────────────────────────────────────────
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playTone(freq, duration, type = 'sine') {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+export function playSendSound() { playTone(440, 0.1); }
+export function playReceiveSound() { playTone(660, 0.15); }
+
 // ── Typing indicator ─────────────────────────────────────────────
 export function showTyping(modelHint = '') {
   typingLbl.textContent = modelHint ? `Consultando ${modelHint}...` : 'Pensando...';

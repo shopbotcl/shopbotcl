@@ -62,6 +62,13 @@
       align-items: center;
       justify-content: center;
       transition: transform 0.2s ease, background 0.2s ease;
+      animation: widgetPulse 2s cubic-bezier(0.4, 0, 0.6, 1) 3;
+    }
+    
+    @keyframes widgetPulse {
+      0% { box-shadow: 0 0 0 0 rgba(0, 75, 147, 0.7); }
+      70% { box-shadow: 0 0 0 15px rgba(0, 75, 147, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(0, 75, 147, 0); }
     }
     
     #shopbot-toggle-btn:hover {

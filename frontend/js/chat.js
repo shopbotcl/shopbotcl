@@ -4,6 +4,7 @@ import {
   showTyping, hideTyping,
   appendUserMessage, appendBotMessage, appendErrorMessage, appendBotMessageStream,
   highlightModel, updateStoreInfo, initThemeToggle,
+  playSendSound, playReceiveSound
 } from './ui.js';
 
 // ── State ────────────────────────────────────────────────────────
@@ -102,6 +103,7 @@ async function handleSend() {
 
   appendUserMessage(text);
   pushHistory('user', text);
+  playSendSound();
   showTyping('Shopify + IA');
 
   let streamHandler = null;
@@ -133,6 +135,7 @@ async function handleSend() {
         hideTyping();
         // If stream closed with no chunks, might be empty response
       }
+      playReceiveSound();
       pushHistory('assistant', fullResponse, finalModel, finalProducts);
       
       isLoading = false;
